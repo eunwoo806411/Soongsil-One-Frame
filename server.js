@@ -5,6 +5,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {ssuLogin,loginErrorResponse} from './shared/server/school-login.js';
+import {createLoginLimit} from './shared/server/login-limit.js';
 import {openDatabase} from './shared/server/database.js';
 import {createPhotoRepository} from './shared/server/photo-repository.js';
 import {PersistentSessionStore} from './shared/server/persistent-session-store.js';
@@ -50,11 +51,32 @@ export async function createServer(options={}){
  if(files.directory)app.use('/uploads',express.static(files.directory,{maxAge:'7d',setHeaders:res=>res.setHeader('X-Content-Type-Options','nosniff')}));
  const requireLogin=message=>(req,res,next)=>req.session.user?next():res.status(401).json({success:false,message});
  app.get('/api/health',(req,res)=>res.json({success:true,storage:db.kind}));
+ const beginLoginAttempt = createLoginLimit();
+ const sendLoginLimit = (res, retryAfter) => {
+  const wait = retryAfter < 60 ? `${retryAfter}초` : `${Math.ceil(retryAfter / 60)}분`;
+  return res.set('Retry-After', String(retryAfter)).status(429).json({
+   success: false,
+   code: 'LOGIN_RATE_LIMITED',
+   message: `로그인 시도가 너무 많습니다. ${wait} 후 다시 시도해 주세요.`
+  });
+ };
  app.post('/api/login',async(req,res)=>{
   const id=String(req.body?.id??'').trim(),password=String(req.body?.password??'');
   const testLogin=!isProd&&(options.allowTestLogin??env.ALLOW_TEST_LOGIN==='true')&&id==='test'&&password==='1234';
   if(!testLogin&&(!/^\d{8}$/.test(id)||!password))return res.status(400).json({success:false,message:'학번(8자리)과 비밀번호를 입력해주세요.'});
-  if(!testLogin)try{await (options.login??ssuLogin)(id,password);}catch(error){const e=loginErrorResponse(error);return res.status(e.status).json({success:false,code:e.code,message:e.message});}
+  if (!testLogin) {
+   const attempt = beginLoginAttempt(id);
+   if (attempt.retryAfter) return sendLoginLimit(res, attempt.retryAfter);
+   try {
+    await (options.login ?? ssuLogin)(id, password);
+   } catch (error) {
+    const failure = loginErrorResponse(error);
+    const retryAfter = attempt.finish(failure.code === 'AUTH_REJECTED' ? 'rejected' : 'unavailable');
+    if (retryAfter) return sendLoginLimit(res, retryAfter);
+    return res.status(failure.status).json({success: false, code: failure.code, message: failure.message});
+   }
+   attempt.finish('success');
+  }
   req.session.regenerate(error=>{if(error)return res.status(500).json({success:false,message:'세션 생성 실패'});req.session.user={id,name:id};res.json({success:true,message:'로그인 성공!'});});
  });
  app.get('/api/me',requireLogin('로그인이 필요합니다.'),async(req,res)=>res.json({success:true,user:await repo.profile(req.session.user.id)}));
