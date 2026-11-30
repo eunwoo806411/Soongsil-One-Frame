@@ -1,7 +1,7 @@
 const SMARTID = 'https://smartid.ssu.ac.kr/Symtra_sso';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36';
 const failure = (code, status, message) => Object.assign(new Error(message), {code, status});
-const unavailable = () => failure('AUTH_SERVICE_UNAVAILABLE', 502, '학교 로그인 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.');
+const unavailable = () => failure('AUTH_SERVICE_UNAVAILABLE', 502, '로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.');
 const timeout = () => failure('AUTH_TIMEOUT', 504, '학교 로그인 응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.');
 const cookiePairs = response => response.headers.getSetCookie().map(value => value.split(';')[0]);
 

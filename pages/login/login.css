@@ -228,6 +228,18 @@
     color: #34554a;
 }
 
+.student-id-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+}
+
+.field-error {
+    color: #b91c1c;
+    font-size: 12px;
+}
+
 .login-page .field input {
     width: 100%;
     min-height: 50px;
@@ -253,6 +265,12 @@
     background: #fff;
     border-color: var(--lg-green);
     box-shadow: 0 0 0 4px rgba(44, 122, 88, 0.14);
+}
+
+.login-page .field input[aria-invalid="true"] {
+    background: #fff1f2;
+    border-color: #dc2626;
+    box-shadow: 0 0 0 3px rgb(220 38 38 / 18%);
 }
 
 .login-page .field input:-webkit-autofill {

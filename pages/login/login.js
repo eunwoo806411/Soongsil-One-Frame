@@ -8,6 +8,7 @@ document.querySelector('#site-header .nav')?.remove();
 
 const loginForm = document.querySelector('#login-form');
 const studentIdInput = document.querySelector('#student-id');
+const studentIdError = document.querySelector('#student-id-error');
 const passwordInput = document.querySelector('#password');
 const loginStatus = document.querySelector('#login-status');
 const browseButton = document.querySelector('#browse');
@@ -50,14 +51,32 @@ togglePasswordButton.addEventListener('click', () => {
     input.addEventListener('input', () => { loginStatus.textContent = ''; });
 });
 
+const isValidStudentId = id => id === 'test' || /^\d{8}$/.test(id);
+let checkStudentIdLength = false;
+
+function showStudentIdError() {
+    const id = studentIdInput.value;
+    const invalid = !isValidStudentId(id) && (checkStudentIdLength || /\D/.test(id) || id.length > 8);
+    studentIdInput.setAttribute('aria-invalid', String(invalid));
+    const message = invalid ? '학번은 숫자 8자리로 입력해 주세요.' : '';
+    if (studentIdError.textContent !== message) studentIdError.textContent = message;
+}
+
+studentIdInput.addEventListener('blur', () => {
+    if (studentIdInput.value) checkStudentIdLength = true;
+    showStudentIdError();
+});
+studentIdInput.addEventListener('input', showStudentIdError);
+
 loginForm.addEventListener('submit', async event => {
     event.preventDefault();
     if (busy) return;
-    const studentId = studentIdInput.value.trim();
+    const studentId = studentIdInput.value;
     const password = passwordInput.value;
     loginStatus.textContent = '';
-    if (!studentId) {
-        loginStatus.textContent = '학번을 입력해 주세요.';
+    if (!isValidStudentId(studentId)) {
+        checkStudentIdLength = true;
+        showStudentIdError();
         studentIdInput.focus();
         return;
     }

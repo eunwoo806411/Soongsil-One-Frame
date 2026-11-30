@@ -66,14 +66,17 @@
 
                     <form id="login-form" novalidate>
                         <label class="field">
-                            <span class="field-label">학번</span>
+                            <span class="student-id-heading">
+                                <span class="field-label">학번</span>
+                                <span id="student-id-error" class="field-error" aria-live="polite"></span>
+                            </span>
                             <input
                                 id="student-id"
                                 type="text"
                                 inputmode="numeric"
-                                maxlength="8"
-                                placeholder="학번 8자리를 입력해주세요"
+                                placeholder="학번은 숫자 8자리로 입력해 주세요."
                                 autocomplete="username"
+                                aria-describedby="student-id-error"
                                 autofocus
                             >
                         </label>
@@ -129,9 +132,6 @@
                         <span>→</span>
                     </button>
 
-                    <p class="login-footer">
-                        우리의 숭실을 한 장에 담다.
-                    </p>
                 </div>
             </section>
         </div>
