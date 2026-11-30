@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ssuLogin, loginErrorResponse } from './shared/server/school-login.js';
+import { createLoginLimit } from './shared/server/login-limit.js';
 import { SQLiteSessionStore } from './shared/server/session-store.js';
 import { CONFIG } from './shared/js/config.js';
 
@@ -102,6 +103,16 @@ app.get('/api/health', (req, res) => {
     res.json({ success: true, message: '숭실 한 장 서버 정상 작동' });
 });
 
+const beginLoginAttempt = createLoginLimit();
+const sendLoginLimit = (res, retryAfter) => {
+    const wait = retryAfter < 60 ? `${retryAfter}초` : `${Math.ceil(retryAfter / 60)}분`;
+    return res.set('Retry-After', String(retryAfter)).status(429).json({
+        success: false,
+        code: 'LOGIN_RATE_LIMITED',
+        message: `로그인 시도가 너무 많습니다. ${wait} 후 다시 시도해 주세요.`
+    });
+};
+
 app.post('/api/login', async (req, res) => {
     const id = String(req.body?.id ?? '').trim();
     const password = String(req.body?.password ?? '');
@@ -118,13 +129,19 @@ app.post('/api/login', async (req, res) => {
         });
     }
 
+    const attempt = beginLoginAttempt(id);
+    if (attempt.retryAfter) return sendLoginLimit(res, attempt.retryAfter);
+
     try {
         await ssuLogin(id, password);
     } catch (e) {
         const failure = loginErrorResponse(e);
+        const retryAfter = attempt.finish(failure.code === 'AUTH_REJECTED' ? 'rejected' : 'unavailable');
+        if (retryAfter) return sendLoginLimit(res, retryAfter);
         return res.status(failure.status).json({success: false, code: failure.code, message: failure.message});
     }
 
+    attempt.finish('success');
     req.session.regenerate((err) => {
         if (err) {
             return res.status(500).json({ success: false, message: '세션 생성 실패' });
