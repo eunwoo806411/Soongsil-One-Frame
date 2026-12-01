@@ -8,7 +8,8 @@ document.querySelector('#site-header .nav')?.remove();
 
 const loginForm = document.querySelector('#login-form');
 const studentIdInput = document.querySelector('#student-id');
-const studentIdError = document.querySelector('#student-id-error');
+const rememberIdInput = document.querySelector('#remember-id');
+const REMEMBERED_ID_KEY = 'soongsil-hanjang:remembered-id';
 const passwordInput = document.querySelector('#password');
 const loginStatus = document.querySelector('#login-status');
 const browseButton = document.querySelector('#browse');
@@ -17,6 +18,29 @@ const loginLabel = loginButton.querySelector('.btn-label');
 const togglePasswordButton = document.querySelector('#toggle-password');
 const LOGIN_LABEL = '숭실대 계정으로 로그인';
 let busy = false;
+
+try {
+    const rememberedId = localStorage.getItem(REMEMBERED_ID_KEY);
+    if (rememberedId) {
+        studentIdInput.value = rememberedId;
+        rememberIdInput.checked = true;
+    }
+} catch {
+    // 브라우저에서 저장소를 차단해도 로그인할 수 있습니다.
+}
+
+function updateRememberedId(id) {
+    try {
+        if (id) localStorage.setItem(REMEMBERED_ID_KEY, id);
+        else localStorage.removeItem(REMEMBERED_ID_KEY);
+    } catch {
+        // 아이디 저장에 실패해도 로그인은 계속 진행합니다.
+    }
+}
+
+rememberIdInput.addEventListener('change', () => {
+    if (!rememberIdInput.checked) updateRememberedId('');
+});
 
 // ?next=upload 처럼 돌아갈 페이지가 있으면 로그인 후 그 페이지로 이동합니다. (정해진 페이지만 허용)
 const RETURN_PAGES = ['main', 'upload', 'mypage', 'explore'];
@@ -31,6 +55,7 @@ function setBusy(value, signingIn = false) {
     loginButton.disabled = value;
     browseButton.disabled = value;
     studentIdInput.disabled = value;
+    rememberIdInput.disabled = value;
     passwordInput.disabled = value;
     togglePasswordButton.disabled = value;
     loginButton.classList.toggle('is-loading', value && signingIn);
@@ -51,32 +76,14 @@ togglePasswordButton.addEventListener('click', () => {
     input.addEventListener('input', () => { loginStatus.textContent = ''; });
 });
 
-const isValidStudentId = id => id === 'test' || /^\d{8}$/.test(id);
-let checkStudentIdLength = false;
-
-function showStudentIdError() {
-    const id = studentIdInput.value;
-    const invalid = !isValidStudentId(id) && (checkStudentIdLength || /\D/.test(id) || id.length > 8);
-    studentIdInput.setAttribute('aria-invalid', String(invalid));
-    const message = invalid ? '학번은 숫자 8자리로 입력해 주세요.' : '';
-    if (studentIdError.textContent !== message) studentIdError.textContent = message;
-}
-
-studentIdInput.addEventListener('blur', () => {
-    if (studentIdInput.value) checkStudentIdLength = true;
-    showStudentIdError();
-});
-studentIdInput.addEventListener('input', showStudentIdError);
-
 loginForm.addEventListener('submit', async event => {
     event.preventDefault();
     if (busy) return;
-    const studentId = studentIdInput.value;
+    const studentId = studentIdInput.value.trim();
     const password = passwordInput.value;
     loginStatus.textContent = '';
-    if (!isValidStudentId(studentId)) {
-        checkStudentIdLength = true;
-        showStudentIdError();
+    if (!studentId) {
+        loginStatus.textContent = '직번/학번을 입력하세요';
         studentIdInput.focus();
         return;
     }
@@ -89,6 +96,7 @@ loginForm.addEventListener('submit', async event => {
     let failed = false;
     try {
         await signIn(studentId, password);
+        if (rememberIdInput.checked) updateRememberedId(studentId);
         passwordInput.value = '';
         completeLogin();
     } catch (error) {

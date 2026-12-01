@@ -63,7 +63,7 @@ export async function createServer(options={}){
  app.post('/api/login',async(req,res)=>{
   const id=String(req.body?.id??'').trim(),password=String(req.body?.password??'');
   const testLogin=!isProd&&(options.allowTestLogin??env.ALLOW_TEST_LOGIN==='true')&&id==='test'&&password==='1234';
-  if (!testLogin && !/^\d{8}$/.test(id)) return res.status(400).json({success: false, message: '학번은 숫자 8자리로 입력해 주세요.'});
+  if (!id) return res.status(400).json({success: false, message: '직번/학번을 입력하세요'});
   if (!password) return res.status(400).json({success: false, message: '비밀번호를 입력해 주세요.'});
   if (!testLogin) {
    const attempt = beginLoginAttempt(id);

@@ -60,23 +60,19 @@
 
                     <div class="login-heading">
                         <p class="welcome">WELCOME TO SOONGSIL HANJANG</p>
-                        <h2>숭실 한 장에 오신 것을 환영해요.</h2>
+                        <h2>숭실 한 장에 오신 것을 환영합니다.</h2>
                         <p>숭실대학교 통합로그인 계정으로 시작해보세요.</p>
                     </div>
 
                     <form id="login-form" novalidate>
                         <label class="field">
-                            <span class="student-id-heading">
-                                <span class="field-label">학번</span>
-                                <span id="student-id-error" class="field-error" aria-live="polite"></span>
-                            </span>
+                            <span class="field-label">아이디</span>
                             <input
                                 id="student-id"
                                 type="text"
                                 inputmode="numeric"
-                                placeholder="학번은 숫자 8자리로 입력해 주세요."
+                                placeholder="직번/학번을 입력하세요"
                                 autocomplete="username"
-                                aria-describedby="student-id-error"
                                 autofocus
                             >
                         </label>
@@ -87,7 +83,7 @@
                                 <input
                                     id="password"
                                     type="password"
-                                    placeholder="유세인트 비밀번호"
+                                    placeholder="비밀번호를 입력하세요"
                                     autocomplete="current-password"
                                 >
                                 <button
@@ -98,6 +94,11 @@
                                     aria-label="비밀번호 표시 전환"
                                 >보기</button>
                             </div>
+                        </label>
+
+                        <label class="remember-id">
+                            <input id="remember-id" type="checkbox">
+                            아이디 저장
                         </label>
 
                         <button
@@ -115,7 +116,7 @@
                     <div class="login-note">
                         <span class="note-icon" aria-hidden="true">i</span>
                         <p>
-                            숭실대학교 통합로그인(유세인트) 계정으로 로그인합니다.
+                            숭실대학교 통합로그인 계정으로 로그인 합니다.
                         </p>
                     </div>
 

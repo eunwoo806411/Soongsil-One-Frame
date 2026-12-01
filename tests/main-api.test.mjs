@@ -91,11 +91,13 @@ test('닉네임은 세션 밖 DB에 저장되고 재로그인해도 유지된다
 test('학교 인증 경계의 실패·성공을 구분하고 비밀번호는 세션에 저장하지 않는다',async t=>{
  const password='boundary-test-password';
  const r=await start(t,{login:async(id,pw)=>{if(pw!==password)throw Object.assign(new Error('계정 확인 실패'),{code:'AUTH_REJECTED',status:401});}});
- assert.equal((await r.request('/api/login','POST',{id:'bad',password})).status,400);
+ assert.equal((await r.request('/api/login','POST',{id:' ',password})).status,400);
  assert.equal((await r.request('/api/login','POST',{id:'20260000',password:'wrong'})).status,401);
- const accepted=await r.request('/api/login','POST',{id:'20260000',password});assert.equal(accepted.status,200);
- const cookie=accepted.headers.get('set-cookie').split(';')[0];
- const me=await(await r.request('/api/me','GET',null,cookie)).json();assert.equal(me.user.id,'20260000');
+ for(const id of ['123456','20260000','1234567890']){
+  const accepted=await r.request('/api/login','POST',{id,password});assert.equal(accepted.status,200);
+  const cookie=accepted.headers.get('set-cookie').split(';')[0];
+  const me=await(await r.request('/api/me','GET',null,cookie)).json();assert.equal(me.user.id,id);
+ }
  const sessions=await r.db.query('SELECT data FROM sessions');assert.equal(sessions.some(row=>row.data.includes(password)),false);
 });
 test('등록은 미래 촬영 시각과 글자 수 초과를 잘라내지 않고 400으로 거부한다',async t=>{
