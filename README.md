@@ -7,8 +7,6 @@
 - 화면은 일반 HTML/CSS/JavaScript(ES modules)로 만들었고 프레임워크·빌드 과정이 없습니다.
 - **PC 전용**(최소 폭 1100px) 화면입니다.
 
-> GitHub Pages(`eunwoo806411.github.io/WebProgramming`)에는 서버가 없어서 로그인·사진 기능이 동작하지 않습니다. 위 Render 주소(https://soongsil-one-frame.onrender.com)를 사용하세요.
-
 ## 구조
 
 ```text
